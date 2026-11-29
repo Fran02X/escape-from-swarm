@@ -66,3 +66,11 @@ grow_horizontal = 0
 theme_override_font_sizes/font_size = 20
 text = "Best: 0"
 horizontal_alignment = 2
+
+[node name="LevelLabel" type="Label" parent="HUD" unique_id=1396160443]
+offset_left = 16.0
+offset_top = 76.0
+offset_right = 56.0
+offset_bottom = 104.0
+theme_override_font_sizes/font_size = 20
+text = "Lv 1"

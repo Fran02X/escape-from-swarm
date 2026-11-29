@@ -1,7 +1,7 @@
 class_name Enemy
 extends CharacterBody2D
 
-signal died
+signal died(position: Vector2)
 
 ## Enemies are slower than the player so they can be dodged.
 @export var speed: float = 120.0
@@ -28,7 +28,7 @@ func take_damage(amount: int) -> void:
 	health -= amount
 	if health <= 0:
 		Audio.play_death()
-		died.emit()
+		died.emit(global_position)
 		queue_free()
 	else:
 		Audio.play_hit()

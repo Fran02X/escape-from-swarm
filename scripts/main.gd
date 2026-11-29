@@ -1,6 +1,7 @@
 extends Node2D
 
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const XP_ORB_SCENE := preload("res://scenes/xp_orb.tscn")
 
 ## Spawn enemies slightly outside the screen so they walk in.
 const SPAWN_MARGIN := 40.0
@@ -16,12 +17,13 @@ const SAVE_SECTION := "progress"
 const SAVE_KEY := "high_score"
 
 @onready var spawn_timer: Timer = $SpawnTimer
-@onready var player: CharacterBody2D = $Player
+@onready var player: Player = $Player
 @onready var score_label: Label = $HUD/ScoreLabel
 @onready var health_label: Label = $HUD/HealthLabel
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var game_over_label: Label = $HUD/GameOverLabel
 @onready var best_label: Label = $HUD/BestLabel
+@onready var level_label: Label = $HUD/LevelLabel
 
 @export var shake_decay: float = 25.0
 
@@ -34,20 +36,29 @@ var _wave_time_left := WAVE_DURATION
 
 var _shake_strength := 0.0
 
+var _low_hp_tween: Tween
+
 
 func _ready() -> void:
 	spawn_timer.timeout.connect(_spawn_enemy)
 	player.damaged.connect(_on_player_damaged)
 	player.died.connect(_on_player_died)
+	player.leveled_up.connect(_on_player_leveled_up)
 	high_score = _load_high_score()
 	best_label.text = "Best: %d" % high_score
 	_update_hud()
 	_apply_wave_difficulty()
+	
+	await get_tree().process_frame
+	health_label.pivot_offset = health_label.size * 0.5
+	level_label.pivot_offset = level_label.size * 0.5
 
 
 func _process(delta: float) -> void:
 	_update_shake(delta)
+	_update_low_hp_pulse()
 	health_label.text = "HP: %d" % maxi(player.health, 0)
+	level_label.text = "Lv %d (%d/%d)" % [player.level, player.xp, player.xp_to_next]
 	if game_over:
 		return
 	_wave_time_left -= delta
@@ -72,15 +83,14 @@ func _spawn_enemy() -> void:
 		return
 	
 	var enemy: Enemy = ENEMY_SCENE.instantiate() as Enemy
+	add_child(enemy)
 	enemy.position = _random_edge_position()
 	enemy.speed *= 1.0 + (wave - 1) * SPEED_GROWTH_PER_WAVE
 	enemy.health += int((wave - 1) / float(HEALTH_PER_WAVES))
 	enemy.died.connect(_on_enemy_died)
-	add_child(enemy)
-
 
 func _on_player_damaged() -> void:
-	add_shake(8.0)
+	_shake_label(health_label, 7.0)
 
 
 func _on_player_died() -> void:
@@ -95,10 +105,17 @@ func _on_player_died() -> void:
 	game_over_label.show()
 
 
-func _on_enemy_died() -> void:
+func _on_enemy_died(position: Vector2) -> void:
 	score += 1
-	add_shake(1.5)
+	add_shake(2.5)
 	_update_hud()
+	var orb := XP_ORB_SCENE.instantiate()
+	add_child(orb)
+	orb.global_position = position
+
+
+func _on_player_leveled_up(_new_level: int) -> void:
+	_pop(level_label, 1.5, 0.3)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -145,3 +162,37 @@ func add_shake(strength: float) -> void:
 func _update_shake(delta: float) -> void:
 	_shake_strength = move_toward(_shake_strength, 0.0, shake_decay * delta)
 	position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake_strength
+
+
+## Scale up and back down, pivoting from the control's centre.
+func _pop(control: Control, peak: float = 1.5, duration: float = 0.3) -> void:
+	var tween := create_tween()
+	tween.tween_property(control, "scale", Vector2.ONE * peak, duration * 0.4) \
+	.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(control, "scale", Vector2.ONE, duration * 0.6) \
+	.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+
+## Shake a control horizontally without moving the whole scene.
+func _shake_label(control: Control, strength: float = 7.0, duration: float = 0.22) -> void:
+	var base := control.position
+	var tween := create_tween()
+	tween.tween_property(control, "position", base + Vector2(strength, 0.0), duration * 0.15)
+	tween.tween_property(control, "position", base + Vector2(-strength, 0.0), duration * 0.15)
+	tween.tween_property(control, "position", base + Vector2(strength * 0.5, 0.0), duration * 0.15)
+	tween.tween_property(control, "position", base + Vector2(-strength * 0.5, 0.0), duration * 0.15)
+	tween.tween_property(control, "position", base, duration * 0.2)
+
+
+func _update_low_hp_pulse() -> void:
+	var is_low: bool = player.health > 0 and player.health <= 1 and not game_over
+	if is_low and _low_hp_tween == null:
+		_low_hp_tween = create_tween().set_loops()
+		_low_hp_tween.tween_property(health_label, "scale", Vector2(1.18, 1.18), 0.45) \
+		.set_trans(Tween.TRANS_SINE)
+		_low_hp_tween.tween_property(health_label, "scale", Vector2.ONE, 0.45) \
+		.set_trans(Tween.TRANS_SINE)
+	elif not is_low and _low_hp_tween != null:
+		_low_hp_tween.kill()
+		_low_hp_tween = null
+		health_label.scale = Vector2.ONE

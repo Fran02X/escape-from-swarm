@@ -1,7 +1,9 @@
+class_name Player
 extends CharacterBody2D
 
 signal died
 signal damaged
+signal leveled_up(new_level: int)
 
 ## Movement speed in pixels per second.
 @export var speed: float = 300.0
@@ -14,8 +16,14 @@ const BULLET_SCENE := preload("res://scenes/bullet.tscn")
 const INVULNERABLE_TIME := 1.0
 const INVULNERABLE_ALPHA := 0.35
 const BLINK_RATE := 10.0
+const XP_BASE := 5
+const XP_GROWTH := 4
 
 var health: int
+var level := 1
+var xp := 0
+var xp_to_next := XP_BASE
+
 var _fire_cooldown := 0.0
 var _invulnerable_time := 0.0
 
@@ -26,6 +34,15 @@ var _invulnerable_time := 0.0
 func _ready() -> void:
 	health = max_health
 	hurtbox.body_entered.connect(_on_hurtbox_body_entered)
+
+
+func add_xp(amount: int) -> void:
+	xp += amount
+	while xp >= xp_to_next:
+		xp -= xp_to_next
+		level += 1
+		xp_to_next = XP_BASE + (level - 1) * XP_GROWTH
+		leveled_up.emit(level)
 
 
 func _physics_process(delta: float) -> void:
