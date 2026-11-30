@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://dmriewvf8vqn4"]
+
+[ext_resource type="Script" uid="uid://b3y2bpvk3n4ck" path="res://scripts/card.gd" id="1_d81rb"]
+
+[node name="Card" type="Button" unique_id=1430758076]
+custom_minimum_size = Vector2(240, 320)
+offset_right = 8.0
+offset_bottom = 8.0
+script = ExtResource("1_d81rb")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=332859120]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="VBox" unique_id=1031187580]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 2
+
+[node name="Desc" type="Label" parent="VBox" unique_id=1980920715]
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 2

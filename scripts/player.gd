@@ -20,6 +20,8 @@ const XP_BASE := 5
 const XP_GROWTH := 4
 
 var health: int
+var bullet_damage := 1
+var bullet_speed := 500.0
 var level := 1
 var xp := 0
 var xp_to_next := XP_BASE
@@ -110,6 +112,8 @@ func _shoot_at(target: Node2D) -> void:
 	
 	bullet.global_position = global_position
 	bullet.direction = (target.global_position - global_position).normalized()
+	bullet.damage = bullet_damage
+	bullet.speed = bullet_speed
 	get_tree().current_scene.add_child(bullet)
 	Audio.play_shoot()
 

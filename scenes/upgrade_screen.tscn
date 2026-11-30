@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://mi042gyxoxq1"]
+
+[ext_resource type="Script" uid="uid://ch7ik8xpc5cs6" path="res://scripts/upgrade_screen.gd" id="1_mh8j6"]
+
+[node name="UpgradeScreen" type="CanvasLayer" unique_id=1012121567]
+process_mode = 3
+layer = 10
+visible = false
+script = ExtResource("1_mh8j6")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1503019442]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1860917191]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Cards" type="HBoxContainer" parent="Center" unique_id=1508400245]
+layout_mode = 2
+theme_override_constants/separation = 24

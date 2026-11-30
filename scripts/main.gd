@@ -24,20 +24,20 @@ const SAVE_KEY := "high_score"
 @onready var game_over_label: Label = $HUD/GameOverLabel
 @onready var best_label: Label = $HUD/BestLabel
 @onready var level_label: Label = $HUD/LevelLabel
+@onready var upgrade_screen: UpgradeScreen = $UpgradeScreen
 
 @export var shake_decay: float = 25.0
+
 
 var score := 0
 var high_score := 0
 var wave := 1
 var game_over := false
-
 var _wave_time_left := WAVE_DURATION
-
 var _shake_strength := 0.0
-
 var _low_hp_tween: Tween
-
+var _upgrade_pool: Array[Dictionary] = []
+var _pending_upgrades := 0
 
 func _ready() -> void:
 	spawn_timer.timeout.connect(_spawn_enemy)
@@ -52,6 +52,25 @@ func _ready() -> void:
 	await get_tree().process_frame
 	health_label.pivot_offset = health_label.size * 0.5
 	level_label.pivot_offset = level_label.size * 0.5
+	
+	upgrade_screen.card_chosen.connect(_on_upgrade_chosen)
+	_upgrade_pool = [
+		{
+			"title": "Damage +1",
+			"desc": "Each bullet deals 1 more damage.",
+			"apply": func() -> void: player.bullet_damage += 1,
+		},
+		{
+			"title": "Fire rate +15%",
+			"desc": "Shoot 15% faster.",
+			"apply": func() -> void: player.fire_interval *= 0.85,
+		},
+		{
+			"title": "Move speed +10%",
+			"desc": "Move 10% faster.",
+			"apply": func() -> void: player.speed *= 1.1,
+		},
+	]
 
 
 func _process(delta: float) -> void:
@@ -103,19 +122,39 @@ func _on_player_died() -> void:
 		best_label.text = "Best: %d" % high_score
 		_save_high_score()
 	game_over_label.show()
+	get_tree().paused = false
 
 
-func _on_enemy_died(position: Vector2) -> void:
+func _on_enemy_died(enemy_position: Vector2) -> void:
 	score += 1
 	add_shake(2.5)
 	_update_hud()
 	var orb := XP_ORB_SCENE.instantiate()
 	add_child(orb)
-	orb.global_position = position
+	orb.global_position = enemy_position
 
 
 func _on_player_leveled_up(_new_level: int) -> void:
-	_pop(level_label, 1.5, 0.3)
+	_pending_upgrades += 1
+	if not get_tree().paused:
+		_show_upgrades()
+
+
+func _on_upgrade_chosen(card: Dictionary) -> void:
+	card["apply"].call()
+	_pending_upgrades -= 1
+	if _pending_upgrades > 0:
+		_show_upgrades()
+	else:
+		get_tree().paused = false
+		_pop(level_label, 1.5, 0.3)
+
+
+func _show_upgrades() -> void:
+	var pool := _upgrade_pool.duplicate()
+	pool.shuffle()
+	get_tree().paused = true
+	upgrade_screen.show_cards(pool.slice(0, 3))
 
 
 func _unhandled_input(event: InputEvent) -> void:
