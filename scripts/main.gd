@@ -70,6 +70,21 @@ func _ready() -> void:
 			"desc": "Move 10% faster.",
 			"apply": func() -> void: player.speed *= 1.1,
 		},
+		{
+			"title": "Max HP +1",
+			"desc": "Gain one more heart and heal 1 HP.",
+			"apply": func() -> void: player.gain_max_health(),
+		},
+		{
+			"title": "Bullet speed +20%",
+			"desc": "Bullets travel faster.",
+			"apply": func() -> void: player.bullet_speed *= 1.2,
+		},
+		{
+			"title": "Pierce +1",
+			"desc": "Bullets pass through one more enemy.",
+			"apply": func() -> void: player.bullet_pierce += 1,
+		},
 	]
 
 
@@ -78,6 +93,9 @@ func _process(delta: float) -> void:
 	_update_low_hp_pulse()
 	health_label.text = "HP: %d" % maxi(player.health, 0)
 	level_label.text = "Lv %d (%d/%d)" % [player.level, player.xp, player.xp_to_next]
+	if not game_over and _pending_upgrades > 0 and not get_tree().paused:
+		_show_upgrades()
+		return
 	if game_over:
 		return
 	_wave_time_left -= delta
@@ -136,8 +154,6 @@ func _on_enemy_died(enemy_position: Vector2) -> void:
 
 func _on_player_leveled_up(_new_level: int) -> void:
 	_pending_upgrades += 1
-	if not get_tree().paused:
-		_show_upgrades()
 
 
 func _on_upgrade_chosen(card: Dictionary) -> void:

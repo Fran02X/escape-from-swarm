@@ -22,6 +22,7 @@ const XP_GROWTH := 4
 var health: int
 var bullet_damage := 1
 var bullet_speed := 500.0
+var bullet_pierce := 0
 var level := 1
 var xp := 0
 var xp_to_next := XP_BASE
@@ -45,6 +46,11 @@ func add_xp(amount: int) -> void:
 		level += 1
 		xp_to_next = XP_BASE + (level - 1) * XP_GROWTH
 		leveled_up.emit(level)
+
+
+func gain_max_health() -> void:
+	max_health += 1
+	health += 1
 
 
 func _physics_process(delta: float) -> void:
@@ -114,6 +120,7 @@ func _shoot_at(target: Node2D) -> void:
 	bullet.direction = (target.global_position - global_position).normalized()
 	bullet.damage = bullet_damage
 	bullet.speed = bullet_speed
+	bullet.pierce = bullet_pierce
 	get_tree().current_scene.add_child(bullet)
 	Audio.play_shoot()
 

@@ -20,5 +20,5 @@ func show_cards(cards: Array) -> void:
 
 
 func _on_card_pressed(card_data: Dictionary) -> void:
-	card_chosen.emit(card_data)
 	hide()
+	card_chosen.emit(card_data)
