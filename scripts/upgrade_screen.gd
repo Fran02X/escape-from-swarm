@@ -5,11 +5,14 @@ signal card_chosen(card: Dictionary)
 
 const CARD_SCENE := preload("res://scenes/card.tscn")
 
-@onready var cards_box: HBoxContainer = $Center/Cards
+@onready var title_label: Label = $Center/Layout/Title
+@onready var cards_box: HBoxContainer = $Center/Layout/Cards
 
 
-func show_cards(cards: Array) -> void:
+func show_cards(title: String, cards: Array) -> void:
+	title_label.text = title
 	for child in cards_box.get_children():
+		cards_box.remove_child(child)
 		child.queue_free()
 	for card_data in cards:
 		var card := CARD_SCENE.instantiate() as UpgradeCard

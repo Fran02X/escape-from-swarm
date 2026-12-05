@@ -1,3 +1,4 @@
+class_name XPOrb
 extends Area2D
 
 ## How much XP this orb grants.
