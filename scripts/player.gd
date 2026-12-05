@@ -5,12 +5,22 @@ signal died
 signal damaged
 signal leveled_up(new_level: int)
 
+enum DodgeType { ROLL, DASH }
+
 ## Movement speed in pixels per second.
 @export var speed: float = 300.0
 ## Seconds between shots.
 @export var fire_interval: float = 0.4
 @export var max_health: int = 3
 @export var contact_damage: int = 1
+
+@export var dodge_type: DodgeType = DodgeType.ROLL
+@export var roll_distance := 130.0
+@export var roll_duration := 0.2
+@export var roll_cooldown := 1.2
+@export var dash_distance := 260.0
+@export var dash_duration := 0.16
+@export var dash_cooldown := 1.6
 
 const BULLET_SCENE := preload("res://scenes/bullet.tscn")
 const INVULNERABLE_TIME := 1.0
@@ -29,6 +39,12 @@ var xp_to_next := XP_BASE
 
 var _fire_cooldown := 0.0
 var _invulnerable_time := 0.0
+
+var _is_dodging := false
+var _dodge_time_left := 0.0
+var _dodge_cooldown_left := 0.0
+var _dodge_direction := Vector2.RIGHT
+var _dodge_speed := 0.0
 
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -54,10 +70,19 @@ func gain_max_health() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_dodge_cooldown_left = maxf(_dodge_cooldown_left - delta, 0.0)
+	
+	if _is_dodging:
+		_update_dodge(delta)
+		return
+	
 	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	
 	velocity = direction * speed
 	move_and_slide()
+	
+	if Input.is_action_just_pressed("dodge"):
+		_start_dodge(direction)
 	
 	_fire_cooldown -= delta
 	if _fire_cooldown <= 0.0:
@@ -77,6 +102,8 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int) -> void:
+	if _is_dodging and dodge_type == DodgeType.ROLL:
+		return
 	if _invulnerable_time > 0.0:
 		return
 	health -= amount
@@ -125,5 +152,42 @@ func _shoot_at(target: Node2D) -> void:
 	Audio.play_shoot()
 
 
+func _start_dodge(input_direction: Vector2) -> void:
+	if _dodge_cooldown_left > 0.0:
+		return
+	
+	var dir := input_direction
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+	_dodge_direction = dir.normalized()
+	
+	_is_dodging = true
+	modulate.a = 1.0
+	
+	var is_roll := dodge_type == DodgeType.ROLL
+	_dodge_time_left = roll_duration if is_roll else dash_duration
+	_dodge_cooldown_left= roll_cooldown if is_roll else dash_cooldown
+	var distance := roll_distance if is_roll else dash_distance
+	_dodge_speed = distance / _dodge_time_left
+	
+	if is_roll:
+		collision_shape.set_deferred("disabled", true)
+	
+	queue_redraw()
+
+
+func _update_dodge(delta: float) -> void:
+	_dodge_time_left -= delta
+	velocity = _dodge_direction * _dodge_speed
+	move_and_slide()
+	
+	if _dodge_time_left <= 0.0:
+		_is_dodging = false
+		if dodge_type == DodgeType.ROLL:
+			collision_shape.set_deferred("disabled", false)
+		queue_redraw()
+
+
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, 12.0, Color("4ec9b0"))
+	var color := Color("b8f5e6") if _is_dodging else Color("4ec9b0")
+	draw_circle(Vector2.ZERO, 12.0, color)
